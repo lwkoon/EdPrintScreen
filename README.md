@@ -30,8 +30,8 @@ The default build is tuned for **M5**. On an older Apple silicon Mac, use the M1
 There is no prebuilt download yet, so you build it from source. You need Apple's Command Line Tools (`xcode-select --install`) with the macOS 15 SDK or later.
 
 ```sh
-git clone https://github.com/lwkoon/PrintScreen.git
-cd PrintScreen
+git clone https://github.com/lwkoon/EdPrintScreen.git
+cd EdPrintScreen
 
 # Any Apple silicon Mac
 TARGET_CPU=apple-m1 ./build.sh install
