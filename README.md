@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="PrintScreen icon"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="EdPrintScreen icon"></p>
 
-# PrintScreen
+# EdPrintScreen
 
 A lightweight macOS menu bar app for taking screenshots. Press a shortcut, drag over an area, draw on it if you like, then copy, save, print or share it.
 
@@ -40,13 +40,13 @@ TARGET_CPU=apple-m1 ./build.sh install
 ./build.sh install
 ```
 
-This puts `PrintScreen.app` in `/Applications`. Leave out `install` to build into `build/` only. If your compiler doesn't recognise `apple-m5`, use the M1 command.
+This puts `EdPrintScreen.app` in `/Applications`. Leave out `install` to build into `build/` only. If your compiler doesn't recognise `apple-m5`, use the M1 command.
 
 ## First launch
 
-1. Open **PrintScreen** from Applications. A viewfinder icon appears in the menu bar; there is no Dock icon.
+1. Open **EdPrintScreen** from Applications. A viewfinder icon appears in the menu bar; there is no Dock icon.
 2. When macOS asks, allow it under **System Settings → Privacy & Security → Screen & System Audio Recording**.
-3. Quit and reopen PrintScreen.
+3. Quit and reopen EdPrintScreen.
 
 The app is ad-hoc signed, so macOS may treat a rebuilt copy as a new app and stop honouring the permission. If that happens, reset it and allow it again:
 
@@ -81,7 +81,7 @@ Open **Settings…** from the menu bar icon to change the shortcut, downscale Re
 
 ## How it works on macOS
 
-PrintScreen is written in Swift with AppKit and has no third-party dependencies.
+EdPrintScreen is written in Swift with AppKit and has no third-party dependencies.
 
 1. **Shortcut**: registered with the Carbon hotkey API, which works system-wide without Accessibility permission.
 2. **Capture**: ScreenCaptureKit takes a still image of every display at its native pixel resolution, without the pointer.
@@ -91,7 +91,7 @@ PrintScreen is written in Swift with AppKit and has no third-party dependencies.
 
 ### Privacy
 
-PrintScreen makes no network requests of its own and has no analytics. Screenshots stay in memory until you choose an action. Sharing writes a temporary PNG for the service you pick.
+EdPrintScreen makes no network requests of its own and has no analytics. Screenshots stay in memory until you choose an action. Sharing writes a temporary PNG for the service you pick.
 
 ## Tests
 

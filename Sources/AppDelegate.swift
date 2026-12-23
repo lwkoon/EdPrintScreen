@@ -15,14 +15,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings = SettingsWindow(hotKey: hotKey) { [weak self] in self?.updateMenu() }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "PrintScreen")
+        statusItem.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "EdPrintScreen")
         let menu = NSMenu()
         menu.addItem(takeItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        menu.addItem(withTitle: "About PrintScreen", action: #selector(about), keyEquivalent: "")
+        menu.addItem(withTitle: "About EdPrintScreen", action: #selector(about), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit PrintScreen", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit EdPrintScreen", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
         statusItem.menu = menu
 
@@ -67,8 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func askForPermission() {
         CGRequestScreenCaptureAccess()
         let a = NSAlert()
-        a.messageText = "PrintScreen needs Screen Recording permission"
-        a.informativeText = "Turn on PrintScreen under Privacy & Security → Screen & System Audio Recording, then quit and reopen it."
+        a.messageText = "EdPrintScreen needs Screen Recording permission"
+        a.informativeText = "Turn on EdPrintScreen under Privacy & Security → Screen & System Audio Recording, then quit and reopen it."
         a.addButton(withTitle: "Open System Settings")
         a.addButton(withTitle: "Cancel")
         NSApp.activate()

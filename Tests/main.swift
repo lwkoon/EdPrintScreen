@@ -41,6 +41,9 @@ func near(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) 
     pb.releaseGlobally()
     check(Shortcut.standard.label == "⇧⌘9" && Shortcut.standard.carbonModifiers == 0x300, "shortcut mapping")
 
+    check(UIScale.factor(for: CGSize(width: 1920, height: 1080)) == 1 && UIScale.factor(for: CGSize(width: 2560, height: 1440)) == 1.25
+          && UIScale.factor(for: CGSize(width: 3840, height: 2160)) == 2, "controls scale with the display")
+
     // Overlay on the real displays
     var ended = false
     let shots = NSScreen.screens.map { ScreenShot(screen: $0, image: testImage($0.frame.size, scale: $0.backingScaleFactor)) }
@@ -103,6 +106,38 @@ func near(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) 
         check(view.selection == nil, "selecting on another display clears this one")
     }
     key("\u{1b}", 53); check(ended && !win.isVisible, "Esc closes")
+
+    // Icons as shown on each display: 1x displays used to lose the rectangle's top and bottom strokes.
+    // Only a picture of the live window shows this; off-screen rendering does not.
+    if CGPreflightScreenCaptureAccess() {
+        let icons = CaptureSession(shots: shots) {}
+        icons.show()
+        for v in icons.overlays {
+            let w = v.window!
+            w.makeKey()
+            let all = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: w.windowNumber,
+                                       context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0)!
+            _ = w.performKeyEquivalent(with: all)
+            try? await Task.sleep(for: .milliseconds(300))
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("printscreen-test-\(w.windowNumber).png")
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            p.arguments = ["-x", "-o", "-l\(w.windowNumber)", file.path]
+            try? p.run(); p.waitUntilExit()
+            let name = "rectangle icon is whole at \(Int(v.bounds.width))x\(Int(v.bounds.height)) @\(Int(w.backingScaleFactor))x"
+            guard let data = try? Data(contentsOf: file), let r = NSBitmapImageRep(data: data) else { check(false, name); continue }
+            try? FileManager.default.removeItem(at: file)
+            let b = buttons(v).first { $0.toolTip == "Rectangle" }!, f = b.convert(b.bounds, to: v)
+            let k = CGFloat(r.pixelsWide) / v.bounds.width
+            func light(_ y: CGFloat) -> CGFloat { r.colorAt(x: Int(f.midX * k), y: Int(y * k))!.usingColorSpace(.deviceGray)!.whiteComponent }
+            let back = light(f.minY + 3)
+            func stroke(_ from: CGFloat, _ to: CGFloat) -> Bool {
+                stride(from: from, to: to, by: 1 / k).contains { abs(light($0) - back) > 0.25 }
+            }
+            check(stroke(f.minY + 3, f.midY - 2) && stroke(f.midY + 2, f.maxY - 3), name)
+        }
+        icons.end()
+    } else { print("skip  icons on screen: this terminal has no Screen Recording permission") }
 
     // Real capture: sizes and timing only, never written anywhere.
     if CGPreflightScreenCaptureAccess() {

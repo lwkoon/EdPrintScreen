@@ -43,7 +43,10 @@ final class BackdropView: PassthroughView {
 final class ChromeView: PassthroughView {
     private let dim = CAShapeLayer(), solid = CAShapeLayer(), dashes = CAShapeLayer(), handles = CAShapeLayer()
 
-    override init(frame: NSRect) {
+    private let grip: CGFloat
+
+    init(frame: NSRect, scale: CGFloat) {
+        grip = (3 * scale).rounded()
         super.init(frame: frame)
         wantsLayer = true
         dim.fillRule = .evenOdd
@@ -77,7 +80,7 @@ final class ChromeView: PassthroughView {
             border = CGPath(rect: s.insetBy(dx: -0.5, dy: -0.5), transform: nil)
             for h in Handle.allCases {
                 let p = h.position(in: s)
-                grips.addRect(CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6))
+                grips.addRect(CGRect(x: p.x - grip, y: p.y - grip, width: grip * 2, height: grip * 2))
             }
         }
         dim.path = path
@@ -97,18 +100,25 @@ final class CanvasView: PassthroughView {
 
 final class BadgeView: PassthroughView {
     private var text = NSAttributedString()
+    private let scale: CGFloat
+
+    init(scale: CGFloat) {
+        self.scale = scale
+        super.init(frame: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
     func set(_ string: String) {
         text = NSAttributedString(string: string, attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.white])
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 12 * scale, weight: .medium), .foregroundColor: NSColor.white])
         let s = text.size()
-        setFrameSize(NSSize(width: ceil(s.width) + 12, height: ceil(s.height) + 6))
+        setFrameSize(NSSize(width: ceil(s.width + 12 * scale), height: ceil(s.height + 6 * scale)))
         needsDisplay = true
     }
     override func draw(_ dirtyRect: NSRect) {
         NSColor(white: 0, alpha: 0.75).setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
-        text.draw(at: NSPoint(x: 6, y: 3))
+        NSBezierPath(roundedRect: bounds, xRadius: 4 * scale, yRadius: 4 * scale).fill()
+        text.draw(at: NSPoint(x: 6 * scale, y: 3 * scale))
     }
 }
 
@@ -172,7 +182,8 @@ final class OverlayView: NSView, NSTextViewDelegate {
 
     private let chrome: ChromeView
     private let canvas = CanvasView()
-    private let badge = BadgeView(), hint = BadgeView()
+    private let ui: CGFloat // Size of the controls on this display
+    private let badge: BadgeView, hint: BadgeView
     private var toolButtons: [Tool: ToolButton] = [:]
     private var colorButton: ToolButton!
     private(set) var shareButton: ToolButton!
@@ -182,7 +193,10 @@ final class OverlayView: NSView, NSTextViewDelegate {
         self.image = image
         self.session = session
         let frame = NSRect(origin: .zero, size: size)
-        chrome = ChromeView(frame: frame)
+        ui = UIScale.factor(for: size)
+        chrome = ChromeView(frame: frame, scale: ui)
+        badge = BadgeView(scale: ui)
+        hint = BadgeView(scale: ui)
         super.init(frame: frame)
         wantsLayer = true
         canvas.clipsToBounds = true
@@ -211,21 +225,21 @@ final class OverlayView: NSView, NSTextViewDelegate {
             (.marker, "highlighter", "Marker"), (.text, "textformat", "Text"),
         ]
         var column = specs.map { tool, symbol, tip in
-            let b = ToolButton(symbol: symbol, tip: tip) { [weak self] _ in self?.toggle(tool) }
+            let b = ToolButton(symbol: symbol, tip: tip, scale: ui) { [weak self] _ in self?.toggle(tool) }
             toolButtons[tool] = b
             return b
         }
-        colorButton = ToolButton(symbol: "square.fill", tip: "Colour") { [weak self] _ in
+        colorButton = ToolButton(symbol: "square.fill", tip: "Colour", scale: ui) { [weak self] _ in
             guard let self else { return }
             session.showColorPanel(for: self)
         }
         colorButton.contentTintColor = Settings.color
         column.append(colorButton)
-        column.append(ToolButton(symbol: "arrow.uturn.backward", tip: "Undo (⌘Z)") { [weak self] _ in self?.undo() })
-        drawBar = ToolbarView(buttons: column, vertical: true)
+        column.append(ToolButton(symbol: "arrow.uturn.backward", tip: "Undo (⌘Z)", scale: ui) { [weak self] _ in self?.undo() })
+        drawBar = ToolbarView(buttons: column, vertical: true, scale: ui)
 
         func action(_ symbol: String, _ tip: String, _ run: @escaping (CaptureSession, OverlayView) -> Void) -> ToolButton {
-            ToolButton(symbol: symbol, tip: tip) { [weak self] _ in
+            ToolButton(symbol: symbol, tip: tip, scale: ui) { [weak self] _ in
                 guard let self else { return }
                 run(session, self)
             }
@@ -238,7 +252,7 @@ final class OverlayView: NSView, NSTextViewDelegate {
             action("doc.on.doc", "Copy (⌘C)") { $0.copy($1) },
             action("square.and.arrow.down", "Save (⌘S)") { $0.save($1) },
             action("xmark", "Close (Esc)") { s, _ in s.end() },
-        ], vertical: false)
+        ], vertical: false, scale: ui)
     }
 
     private func toggle(_ t: Tool) {
@@ -347,7 +361,7 @@ final class OverlayView: NSView, NSTextViewDelegate {
         guard let s = selection else { return nil }
         return Handle.allCases.first {
             let h = $0.position(in: s)
-            return abs(h.x - p.x) <= 6 && abs(h.y - p.y) <= 6
+            return abs(h.x - p.x) <= 6 * ui && abs(h.y - p.y) <= 6 * ui
         }
     }
 

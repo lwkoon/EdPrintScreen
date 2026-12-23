@@ -112,7 +112,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         self.hotKey = hotKey
         self.onChange = onChange
         let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.title = "PrintScreen Settings"
+        w.title = "EdPrintScreen Settings"
         w.isReleasedWhenClosed = false
         super.init(window: w)
         w.delegate = self
