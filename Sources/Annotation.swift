@@ -1,7 +1,7 @@
 import AppKit
 
 enum Tool: Int, CaseIterable {
-    case pen, line, arrow, rectangle, ellipse, marker, text
+    case pen, line, arrow, rectangle, ellipse, mosaicRectangle, mosaicEllipse, marker, text
 }
 
 /// One drawn element, stored in the overlay's flipped (top-left origin) point coordinates.
@@ -26,7 +26,7 @@ struct Annotation {
             points.append(p)
         case .line, .arrow, .marker:
             points = [start, constrained ? Self.snapAngle(from: start, to: p) : p]
-        case .rectangle, .ellipse:
+        case .rectangle, .ellipse, .mosaicRectangle, .mosaicEllipse:
             var end = p
             if constrained {
                 let side = max(abs(p.x - start.x), abs(p.y - start.y))
@@ -47,7 +47,7 @@ struct Annotation {
     }
 
     /// Draws into the current (flipped) NSGraphicsContext.
-    func draw() {
+    func draw(mosaic: Mosaic) {
         guard let first = points.first else { return }
         let last = points.last ?? first
         color.set()
@@ -80,6 +80,12 @@ struct Annotation {
         case .ellipse:
             path.appendOval(in: CGRect(from: first, to: last))
             path.stroke()
+        case .mosaicRectangle:
+            path.appendRect(CGRect(from: first, to: last))
+            mosaic.fill(path, cell: Mosaic.cell(forWidth: width))
+        case .mosaicEllipse:
+            path.appendOval(in: CGRect(from: first, to: last))
+            mosaic.fill(path, cell: Mosaic.cell(forWidth: width))
         case .text:
             (text as NSString).draw(at: first, withAttributes: [
                 .font: Self.font(forWidth: width), .foregroundColor: color,

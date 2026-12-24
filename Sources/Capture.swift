@@ -60,7 +60,8 @@ enum Export {
         ctx.translateBy(x: -crop.minX / scale, y: -crop.minY / scale)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
-        annotations.forEach { $0.draw() }
+        let mosaic = Mosaic(image: image, size: viewSize)
+        annotations.forEach { $0.draw(mosaic: mosaic) }
         NSGraphicsContext.restoreGraphicsState()
 
         guard let out = ctx.makeImage() else { return nil }

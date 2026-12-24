@@ -94,8 +94,15 @@ final class ChromeView: PassthroughView {
 /// Draws annotations. Its frame is the selection, so AppKit clips and only backs that area.
 final class CanvasView: PassthroughView {
     var annotations: [Annotation] = [] { didSet { needsDisplay = true } }
+    private let mosaic: Mosaic
+
+    init(mosaic: Mosaic) {
+        self.mosaic = mosaic
+        super.init(frame: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
-    override func draw(_ dirtyRect: NSRect) { annotations.forEach { $0.draw() } }
+    override func draw(_ dirtyRect: NSRect) { annotations.forEach { $0.draw(mosaic: mosaic) } }
 }
 
 final class BadgeView: PassthroughView {
@@ -181,7 +188,7 @@ final class OverlayView: NSView, NSTextViewDelegate {
     private var editor: NSTextView?
 
     private let chrome: ChromeView
-    private let canvas = CanvasView()
+    private let canvas: CanvasView
     private let ui: CGFloat // Size of the controls on this display
     private let badge: BadgeView, hint: BadgeView
     private var toolButtons: [Tool: ToolButton] = [:]
@@ -195,6 +202,7 @@ final class OverlayView: NSView, NSTextViewDelegate {
         let frame = NSRect(origin: .zero, size: size)
         ui = UIScale.factor(for: size)
         chrome = ChromeView(frame: frame, scale: ui)
+        canvas = CanvasView(mosaic: Mosaic(image: image, size: size))
         badge = BadgeView(scale: ui)
         hint = BadgeView(scale: ui)
         super.init(frame: frame)
@@ -222,6 +230,8 @@ final class OverlayView: NSView, NSTextViewDelegate {
         let specs: [(Tool, String, String)] = [
             (.pen, "pencil", "Pen"), (.line, "line.diagonal", "Line"), (.arrow, "arrow.up.right", "Arrow"),
             (.rectangle, "rectangle", "Rectangle"), (.ellipse, "circle", "Ellipse"),
+            (.mosaicRectangle, "checkerboard.rectangle", "Mosaic rectangle"),
+            (.mosaicEllipse, "circle.bottomrighthalf.checkered", "Mosaic ellipse"),
             (.marker, "highlighter", "Marker"), (.text, "textformat", "Text"),
         ]
         var column = specs.map { tool, symbol, tip in
@@ -442,7 +452,7 @@ final class OverlayView: NSView, NSTextViewDelegate {
         } else { NSCursor.crosshair.set() }
     }
 
-    /// Scroll to change stroke thickness or text size.
+    /// Scroll to change stroke thickness, mosaic cell size or text size.
     override func scrollWheel(with event: NSEvent) {
         guard selection != nil, tool != nil, event.scrollingDeltaY != 0 else { return }
         let step: CGFloat = event.hasPreciseScrollingDeltas ? 0.15 : 1

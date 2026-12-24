@@ -34,6 +34,28 @@ func near(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) 
     check(near(pixel(rep, 100, 20), red), "annotation lands where drawn")
     let small = Export.render(image: img, viewSize: CGSize(width: 400, height: 300), selection: sel, annotations: [rect], downscale: true)!
     check(small.pixelsWide == 200 && near(pixel(small, 50, 10), red), "downscale to 1x")
+
+    // Mosaic: 1-pixel black and white stripes must average to flat grey inside the shape and survive outside it.
+    let stripes = CGContext(data: nil, width: 800, height: 600, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    stripes.setFillColor(CGColor(gray: 1, alpha: 1)); stripes.fill(CGRect(x: 0, y: 0, width: 800, height: 600))
+    stripes.setFillColor(CGColor(gray: 0, alpha: 1))
+    for x in stride(from: 0, to: 800, by: 2) { stripes.fill(CGRect(x: x, y: 0, width: 1, height: 600)) }
+    func mosaic(_ tool: Tool, _ source: CGImage, downscale: Bool = false) -> NSBitmapImageRep {
+        let a = Annotation(tool: tool, color: Settings.color, width: 4, points: [CGPoint(x: 120, y: 110), CGPoint(x: 200, y: 190)])
+        return Export.render(image: source, viewSize: CGSize(width: 400, height: 300), selection: sel, annotations: [a], downscale: downscale)!
+    }
+    func contrast(_ r: NSBitmapImageRep, _ x: Int, _ y: Int) -> Int { // Between neighbouring pixels
+        (0..<6).map { abs(pixel(r, x + $0, y)[0] - pixel(r, x + $0 + 1, y)[0]) }.max()!
+    }
+    let box = mosaic(.mosaicRectangle, stripes.makeImage()!), oval = mosaic(.mosaicEllipse, stripes.makeImage()!)
+    let grey = stride(from: 44, to: 190, by: 5).flatMap { x in stride(from: 24, to: 176, by: 5).map { contrast(box, x, $0) } }.max()!
+    check(grey < 40, "mosaic rectangle hides detail everywhere inside")
+    check(contrast(box, 20, 100) > 200 && contrast(box, 210, 100) > 200, "mosaic leaves the rest alone")
+    check(contrast(oval, 120, 100) < 40 && contrast(oval, 42, 24) > 200, "mosaic ellipse covers only the ellipse")
+    let upright = mosaic(.mosaicRectangle, img)
+    check(near(pixel(upright, 100, 40), green) && near(pixel(upright, 100, 160), blue), "mosaic is upright and in place")
+    check(near(pixel(mosaic(.mosaicRectangle, img, downscale: true), 50, 20), green), "mosaic downscales")
     check(Export.png(rep)?.prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]), "PNG encodes")
     check(Export.jpeg(rep)?.prefix(2) == Data([0xFF, 0xD8]), "JPEG encodes")
     let pb = NSPasteboard(name: .init("printscreen.test"))
@@ -86,6 +108,12 @@ func near(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) 
     key("z", 6, [.command, .shift]); check(view.annotations.count == 6, "redo")
     press("Line"); dragTo((400, top + 250), (600, top + 262), .shift)
     check(view.annotations.last!.points[1].y == top + 250, "shift keeps a line level")
+    for (i, tip) in ["Mosaic rectangle", "Mosaic ellipse"].enumerated() {
+        press(tip)
+        let x = 640 + CGFloat(i) * 120 // Across the green and blue boundary
+        dragTo((x, top + 150), (x + 100, top + 260))
+    }
+    check(view.annotations.suffix(2).map(\.tool) == [.mosaicRectangle, .mosaicEllipse], "mosaic tools draw")
     press("Text"); mouse(.leftMouseDown, 360, top + 320); mouse(.leftMouseUp, 360, top + 320)
     (win.firstResponder as? NSTextView)?.insertText("Hello M5", replacementRange: NSRange(location: NSNotFound, length: 0))
     try? await Task.sleep(for: .milliseconds(300))
@@ -100,7 +128,7 @@ func near(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) 
     check(out.map { $0.size == NSSize(width: 600, height: 400) } ?? false, "overlay renders selection")
     if CommandLine.arguments.count > 2, let out { try? Export.png(out)!.write(to: URL(fileURLWithPath: CommandLine.arguments[2])) }
     mouse(.leftMouseDown, 20, 20); mouse(.leftMouseUp, 20, 20)
-    check(view.annotations.count == 8, "outside click keeps drawings")
+    check(view.annotations.count == 10, "outside click keeps drawings")
     if session.overlays.count > 1 {
         session.overlayDidStartSelecting(session.overlays[1])
         check(view.selection == nil, "selecting on another display clears this one")

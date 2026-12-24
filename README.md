@@ -10,6 +10,7 @@ A lightweight macOS menu bar app for taking screenshots. Press a shortcut, drag 
 - **All displays at once**: every connected screen is frozen, so you can select on any of them
 - **Adjustable selection**: move it, resize it with the handles, or nudge it with the arrow keys
 - **Drawing tools**: pen, line, arrow, rectangle, ellipse, marker and text, in any colour, with undo and redo
+- **Mosaic**: drag a rectangle or ellipse to pixelate what is under it
 - **Output**: copy, save as PNG or JPEG, print, share, or search Google Images
 - **Full Retina resolution**, with an option to downscale to 1×
 - **Launch at login** option
@@ -25,9 +26,15 @@ A lightweight macOS menu bar app for taking screenshots. Press a shortcut, drag 
 
 The default build is tuned for **M5**. On an older Apple silicon Mac, use the M1 build command below, which runs on every Apple silicon Mac.
 
-## Build and install
+## Download
 
-There is no prebuilt download yet, so you build it from source. You need Apple's Command Line Tools (`xcode-select --install`) with the macOS 15 SDK or later.
+Get the latest version from the [Releases page](https://github.com/lwkoon/EdPrintScreen/releases/latest). Choose the **AppleSilicon** zip for any Apple silicon Mac, or the **M5** zip for an M5 Mac. Unzip it and move **EdPrintScreen** to Applications.
+
+The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+## Build from source
+
+You need Apple's Command Line Tools (`xcode-select --install`) with the macOS 15 SDK or later.
 
 ```sh
 git clone https://github.com/lwkoon/EdPrintScreen.git
@@ -69,8 +76,8 @@ tccutil reset ScreenCapture com.eddie.printscreen
 | ⌘A | Select the whole display |
 | ⌘Z / ⇧⌘Z | Undo / redo a drawing |
 | Arrow keys | Move the selection by 1 point (10 with Shift) |
-| Shift while drawing | Snap lines to 45°, or make squares and circles |
-| Scroll with a tool selected | Change line thickness or text size |
+| Shift while drawing | Snap lines to 45°, or make squares and circles (mosaic too) |
+| Scroll with a tool selected | Change line thickness, mosaic block size or text size |
 | Esc, ⌘W or right-click | Cancel (while typing text, Esc finishes the text) |
 
 **Search Google Images** copies the picture and opens Google Images in your browser, where you paste it with ⌘V.
